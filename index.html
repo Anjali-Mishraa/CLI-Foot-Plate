@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CLI Foot Plate Inspection Report</title>
+<meta name="theme-color" content="#1B4B8F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF0F4; --surface:#FFFFFF; --ink:#14202E; --muted:#5A6878; --line:#C9D1DB;
+  --accent:#1B4B8F; --accent-ink:#FFFFFF; --accent-soft:#E3ECF8;
+  --ok:#1E7A46; --ok-soft:#DDF1E5; --bad:#B3261E; --bad-soft:#FBE4E2; --na:#5A6878; --na-soft:#E7EBF0;
+  --field:#F7F9FB;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E151E; --surface:#16212D; --ink:#E8EDF3; --muted:#98A5B5; --line:#2B394A;
+    --accent:#6FA3EA; --accent-ink:#0B1624; --accent-soft:#1B2C44;
+    --ok:#5CCB8A; --ok-soft:#173326; --bad:#FF8A80; --bad-soft:#3A1D1B; --na:#98A5B5; --na-soft:#223041;
+    --field:#101923; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E151E; --surface:#16212D; --ink:#E8EDF3; --muted:#98A5B5; --line:#2B394A;
+  --accent:#6FA3EA; --accent-ink:#0B1624; --accent-soft:#1B2C44;
+  --ok:#5CCB8A; --ok-soft:#173326; --bad:#FF8A80; --bad-soft:#3A1D1B; --na:#98A5B5; --na-soft:#223041;
+  --field:#101923; color-scheme:dark;
+}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:920px;margin:0 auto;padding:10px 16px 0}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:1.15rem;font-weight:700;letter-spacing:.1px}
+.brand small{color:var(--muted);font-size:.82rem}
+.tabs{display:flex;gap:4px;margin-top:6px}
+.tab{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.tab[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:920px;margin:0 auto;padding:16px 16px 28px}
+.banner{border:1px solid var(--line);background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.95rem}
+.banner.warn{background:var(--bad-soft);border-color:var(--bad)}
+.banner.good{background:var(--ok-soft);border-color:var(--ok)}
+h2{font-size:1.05rem;margin:26px 0 10px;font-weight:700}
+h3{font-size:.95rem;margin:18px 0 8px;font-weight:700;color:var(--muted)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.grid.three{grid-template-columns:repeat(3,1fr)}}
+.field label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=date],input[type=time],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px}
+textarea{resize:vertical;min-height:64px}
+input:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.wide{grid-column:1/-1}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.toolbar span{color:var(--muted);font-size:.9rem}
+details.dept{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+details.dept>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:52px;font-weight:700}
+details.dept>summary::-webkit-details-marker{display:none}
+details.dept>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.dept[open]>summary::before{transform:rotate(45deg)}
+.dname{flex:1}
+.pill{font-weight:400;font-size:.82rem;border-radius:99px;padding:2px 9px;background:var(--na-soft);color:var(--muted);white-space:nowrap}
+.pill.bad{background:var(--bad-soft);color:var(--bad);font-weight:700}
+.dbody{border-top:1px solid var(--line);padding:4px 14px 8px}
+.note{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:var(--accent-soft);font-size:.92rem}
+.obs{padding:12px 0;border-bottom:1px solid var(--line)}
+.obs:last-child{border-bottom:0}
+.q{margin:0 0 8px}
+.q b{color:var(--muted);font-weight:700;margin-right:6px}
+.chips{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.chip{appearance:none;font:inherit;font-size:.9rem;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:99px;padding:6px 14px;min-height:36px;cursor:pointer}
+.chip[aria-pressed="true"][data-s="ok"]{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.chip[aria-pressed="true"][data-s="def"]{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.chip[aria-pressed="true"][data-s="na"]{background:var(--na-soft);border-color:var(--na);color:var(--na)}
+.obs textarea{min-height:48px}
+.actions{position:sticky;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));margin:24px -16px -28px}
+.actions-in{max-width:920px;margin:0 auto;display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.btn{appearance:none;font:inherit;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{padding:6px 12px;min-height:38px;font-size:.92rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.saved{font-size:.88rem;color:var(--muted)}
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hitem{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.hitem .t{font-weight:700;font-size:1.02rem}
+.hitem .s{color:var(--muted);font-size:.9rem;margin:2px 0 10px}
+.empty{text-align:center;color:var(--muted);padding:36px 12px;background:var(--surface);border:1px dashed var(--line);border-radius:10px}
+pre.report{margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.5;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:60vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.92rem;z-index:40;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.sig{margin-top:26px}
+.hidden-file{display:none}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><h1>CLI Foot Plate Inspection Report</h1><small>Annexure-I</small></div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab" id="tab-form" type="button">New form</button>
+      <button class="tab" id="tab-history" type="button">History</button>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Form definition (from Annexure-I) ---------- */
+var GEN=[
+ ["date","Date","date"],["train","Train No.","text"],["section","Section","text"],["loco","Loco No./Shed","text"],
+ ["lp","Name of LP / Design / HQ","text"],["alp","Name of ALP / Design / HQ","text"],["guard","Name of Guard / HQ","text"],
+ ["cmsLp","CMS ID (LP)","text"],["cmsAlp","CMS ID (ALP)","text"],["load","Train Load","text"],
+ ["schDone","SCH. Done","text"],["schDue","SCH. Due","text"],["tripInsp","Trip Insp. Done","text"],
+ ["depStn","Dep. STN","text"],["arrStn","Arr. STN","text"],
+ ["schDep","Sch. Dep.","time"],["schArr","Sch. Arr.","time"],["actDep","Act. Dep.","time"],["actArr","Act. Arr.","time"],
+ ["bpCont","BP Continuity Test","text"],["brakeFeel","Brake Feel Test","text"],["brakePower","Brake Power Test","text"],
+ ["safetyIso","Whether any Safety Equipment Isolated","text"]
+];
+var BPC=[
+ ["bpcNo","BPC No.","text"],["bpcDate","Date","date"],["bpcAt","Issued at","text"],
+ ["bpcValid","Valid up to","date"],["iop","No. of IOP","text"],["bpPct","% of BP","text"]
+];
+var STORE=[
+ ["flag","Red and Green Flag","text"],["wt","Walkie-Talkie","text"],
+ ["spec","Spectacles & Spare","text"],["wtBat","WT Spare Battery","text"],
+ ["det","Detonator (Mfg./Due)","text"],["stopCard","Stoppage Card","text"]
+];
+var DEPTS=[
+ {id:"sig",name:"Signal defects",items:[
+  "Check whether any Signal Aspect Sequence wrong.",
+  "Any Less or Poor visibility of signals.",
+  "Signal Defects due to NO Aspect/Flickering/Bobbing.",
+  "Any Signal Flew Back cases experienced.",
+  "Any lights near Railway tracks, conflicting of signal aspects.",
+  "No. of RH signals and their numbers.",
+  "Any other observations/deficiencies noticed."]},
+ {id:"kav",name:"Kavach",items:[
+  "Communication Failure",
+  "Signal Mismatch in DMI with respect to actual signals",
+  "Mismatch in PSR",
+  "Any other abnormalities"]},
+ {id:"eng",name:"Engineering defects",items:[
+  "Any Low or Poor visibility of signals due to Bushes/Tree Branches/Fixed Structures.",
+  "Whether any availability of Bushes on cess which restricting the movement of crews for ACP resetting etc.",
+  "Whether Fencing is available on the track, if so, there is any opening in the fencing the location of fencing opening.",
+  "Whether Specified Engg. Indicators are provided for LC Gates, TSR and PSR locations.",
+  "Whether any Jerk/Lurch experienced on run.",
+  "Any Foreign/Loose Materials, such as cut pieces of rails, masts, signal posts, etc, which can be lifted and kept on tracks by miscreants.",
+  "Any other observations noticed."]},
+ {id:"sec",name:"Security",items:[
+  "Cattle available inside Track Premises the OHE Mast Nos.",
+  "Trespassing locations. (Station and Mast No.)",
+  "Whether any ACP has experience. Coach Nos. and the details of Location and Timings.",
+  "Any road vehicles are crossing the track. Details of the location.",
+  "Any other observations noticed."]},
+ {id:"cw",name:"C & W",items:[
+  "Report if there is a Brake Binding during the footplate.",
+  "Whether FIBA acted during run. If acted Coach No. and timings.",
+  "Any FDS Isolation (Fire Detection Unit). Details of Coach No. and timings.",
+  "Any other observations noticed."]},
+ {id:"ohe",name:"OHE defects",items:[
+  "Whether any missing of Sigma Boards for Stop Signals.",
+  "Whether any Foreign Material or Nest on OHE Mast/Portal.",
+  "Whether any Leaning of OHE Mast observed.",
+  "Whether any OHE Mast obstructing the visibility of Signals.",
+  "Any other observations noticed."]},
+ {id:"crew",name:"Crew",items:[
+  "Whether Brake Feel and Brake Power Test Performed (on taking charge)",
+  "Driving Technique - (Brake Starting and Stopping without jerk, application of brake, following of PSR and TSR).",
+  "Continuity Test Done (if reqd)",
+  "Whether LP/ALP are alert on duty and acknowledge VCD timely.",
+  "Check whether LP and ALP are calling out signal aspects loudly with hand gestures and acknowledgement.",
+  "Whether the crew adhered speed at ‘Y/YY’ as HQ instructions.",
+  "Conduct Mock Drill and check the alertness of ALP by Ambush check at Caution ‘Y’ aspect.",
+  "Whether whistling is done at required locations.",
+  "Exchange of hand signals at Stations.",
+  "Whether Crew Personnel Book - Competency and Training details updated.",
+  "Whether Crew are packing their personal belongings on run before the complete stoppage of the train.",
+  "Any other observations noticed."]},
+ {id:"loco",name:"Loco defects",items:[
+  "Whether both Cab AC working with proper cooling.",
+  "Whether both Lookout Glasses are clean and without scratches.",
+  "Whether Head Light Focus is proper.",
+  "Whether VCD is working.",
+  "Logbook entries for abnormalities from Last Trip Inspection/Shed Out.",
+  "Whether any Sub-System isolation as per DDS.",
+  "Whether any P1 Fault messages logged",
+  "Whether any Equipment Isolated/Defective",
+  "Whether any Pantograph/Roof Equipment damaged.",
+  "Whether any Oil Leakage.",
+  "Whether any abnormal sound from U/G",
+  "Whether any crack or hanging parts or bolts missing in U/G.",
+  "Whether CBC coupling locked properly with safety pin intact.",
+  "Whether both side Sanders are working, Sand dropping properly and Sand box lid closed properly.",
+  "Any other observations noticed."]},
+ {id:"emu",name:"EMU defects",items:[
+  "Whether Cab AC working with proper cooling.",
+  "Whether Lookout Glasses are clean and without scratches.",
+  "Whether Head Light Focus is proper.",
+  "Whether any Equipment Isolated.",
+  "Any other observations noticed."]},
+ {id:"amb",name:"Ambush check",note:"After completion of Footplate Inspection, CLI to conduct the ambush check at crew change point.",items:[
+  "Whether Crew are packing their personal belongings on run before the complete stoppage of the train.",
+  "Speed validation with Speed Gun."]},
+ {id:"oth",name:"Any other abnormality",items:["Any other abnormality noticed"]}
+];
+var STATUS={ok:"OK",def:"Defect",na:"N.A."};
+
+/* ---------- Storage (history + draft live in this browser) ---------- */
+var HKEY="cli-fp-history-v1", DKEY="cli-fp-draft-v1";
+var mem={}, storageOk=true;
+function sget(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){storageOk=false;return mem[k]!==undefined?mem[k]:null}}
+function sset(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){storageOk=false}}
+function sdel(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){storageOk=false}}
+function loadHistory(){var h=sget(HKEY);return Array.isArray(h)?h:[]}
+
+/* ---------- Helpers ---------- */
+function h(tag,attrs){
+  var e=document.createElement(tag), a=attrs||{};
+  Object.keys(a).forEach(function(k){
+    var v=a[k]; if(v==null||v===false)return;
+    if(k==="class")e.className=v;
+    else if(k==="text")e.textContent=v;
+    else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v===true?"":v);
+  });
+  for(var i=2;i<arguments.length;i++){
+    var kids=[].concat(arguments[i]);
+    kids.forEach(function(c){if(c==null||c===false)return;e.append(c&&c.nodeType?c:document.createTextNode(String(c)))});
+  }
+  return e;
+}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fmtDate(x){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(x||"");return m?m[3]+"-"+m[2]+"-"+m[1]:(x||"")}
+function fmtStamp(ts){try{return new Date(ts).toLocaleString([], {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function hasContent(v){return Object.keys(v).some(function(k){return k!=="date"&&String(v[k]||"").trim()!==""})}
+function recTitle(r){
+  var v=r.v, bits=[];
+  if(v.train)bits.push("Train "+v.train);
+  if(v.loco)bits.push("Loco "+v.loco);
+  return bits.length?bits.join(" · "):"Untitled form";
+}
+function recSub(r){
+  var v=r.v, bits=[];
+  if(v.date)bits.push(fmtDate(v.date));
+  if(v.lp)bits.push("LP: "+v.lp);
+  if(v.cliName)bits.push("CLI: "+v.cliName);
+  bits.push("saved "+fmtStamp(r.savedAt));
+  return bits.join("  |  ");
+}
+function fileBase(r){
+  var s=(r.v.train||"form")+"_"+(r.v.date||today());
+  return "CLI-FootPlate_"+s.replace(/[^A-Za-z0-9_-]+/g,"-");
+}
+
+/* ---------- Report text ---------- */
+function buildReport(rec){
+  var v=rec.v, L=[];
+  function val(k){var x=String(v[k]==null?"":v[k]).trim();return x||"-"}
+  function dv(k){return v[k]?fmtDate(v[k]):"-"}
+  function line(f){L.push(f[1]+": "+(f[2]==="date"?dv(f[0]):val(f[0])))}
+  L.push(((v.railway||"..........")+" RAILWAY").toUpperCase());
+  L.push((v.division||"..........")+" Division");
+  L.push("CLI FOOT PLATE INSPECTION REPORT","");
+  L.push("A. GENERAL INFORMATION");
+  GEN.forEach(line);
+  L.push("","BPC particulars");
+  BPC.forEach(line);
+  L.push("","B. LOCO PILOT PERSONAL STORE");
+  STORE.forEach(line);
+  L.push("","C. OBSERVATIONS");
+  DEPTS.forEach(function(d,di){
+    L.push("",(di+1)+". "+d.name.toUpperCase());
+    if(d.note)L.push("   ("+d.note+")");
+    d.items.forEach(function(t,i){
+      var s=STATUS[v["o."+d.id+"."+i+".s"]]||"";
+      var x=String(v["o."+d.id+"."+i+".t"]||"").trim();
+      L.push("   "+(i+1)+") "+t);
+      L.push("      -> "+([s,x].filter(Boolean).join(" - ")||"-"));
+    });
+  });
+  L.push("","Signature of CLI: "+val("cliSig"));
+  L.push("Name & Depot/Divn.: "+val("cliName"));
+  L.push("","Saved on: "+fmtStamp(rec.savedAt));
+  return L.join("\n");
+}
+
+/* ---------- Download / copy / share ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=document.getElementById("toast");t.textContent=msg;t.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},3200);
+}
+function saveFile(name,data){
+  try{
+    var type=name.slice(-5)===".json"?"application/json":"text/plain;charset=utf-8";
+    var url=URL.createObjectURL(new Blob([data],{type:type}));
+    var a=document.createElement("a");a.href=url;a.download=name;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    toast("Downloaded "+name);
+  }catch(e){toast("Couldn’t download. Use Share or Copy text instead.")}
+}
+function copyText(txt){
+  function fallback(){
+    var ta=h("textarea",{style:"position:fixed;opacity:0;top:0"});ta.value=txt;document.body.append(ta);ta.select();
+    var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    ta.remove();toast(ok?"Report copied":"Couldn’t copy. Press and hold the text to select it.");
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast("Report copied")},fallback);
+  }else fallback();
+}
+function shareText(rec){
+  var txt=buildReport(rec), title="CLI Foot Plate Inspection – "+recTitle(rec);
+  function onErr(e){if(e&&e.name==="AbortError")return;copyText(txt)}
+  try{
+    var f=new File([txt],fileBase(rec)+".txt",{type:"text/plain"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:title}).catch(onErr);return}
+  }catch(e){}
+  if(navigator.share){navigator.share({title:title,text:txt}).catch(onErr)}else copyText(txt);
+}
+
+/* ---------- State ---------- */
+var view="form";          // form | history | detail
+var cur={id:null,v:{date:today()},editing:false};
+var detail=null, justSaved=false, restored=false;
+var draftTimer=null;
+
+function startFresh(){cur={id:null,v:{date:today()},editing:false};restored=false;sdel(DKEY)}
+function persistDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(function(){
+    if(cur.editing)return;
+    if(hasContent(cur.v))sset(DKEY,{v:cur.v}); else sdel(DKEY);
+  },350);
+}
+(function init(){
+  var d=sget(DKEY);
+  if(d&&d.v&&hasContent(d.v)){cur={id:null,v:d.v,editing:false};restored=true}
+})();
+
+/* ---------- Views ---------- */
+var app=document.getElementById("app");
+function go(v){view=v;render();window.scrollTo(0,0)}
+function render(){
+  document.getElementById("tab-form").setAttribute("aria-current",view==="form"?"page":"false");
+  document.getElementById("tab-history").setAttribute("aria-current",view==="history"||view==="detail"?"page":"false");
+  document.getElementById("tab-history").textContent="History ("+loadHistory().length+")";
+  app.textContent="";
+  if(!storageOk)app.append(h("div",{class:"banner warn",text:"This browser is blocking storage, so history won’t be kept after you close the page. Download each form after saving it."}));
+  if(view==="form")renderForm();
+  else if(view==="history")renderHistory();
+  else renderDetail();
+}
+
+function inputField(f){
+  var k=f[0], id="f-"+k;
+  var inp=h("input",{type:f[2],id:id,name:k,autocomplete:"off",autocapitalize:f[2]==="text"?"words":null});
+  inp.value=cur.v[k]||"";
+  inp.addEventListener("input",function(){cur.v[k]=inp.value;persistDraft()});
+  return h("div",{class:"field"},h("label",{for:id,text:f[1]}),inp);
+}
+
+function renderForm(){
+  if(cur.editing){
+    app.append(h("div",{class:"banner"},h("span",{text:"Editing a saved form. Saving will update it in History."}),
+      h("button",{class:"btn small",type:"button",onclick:function(){startFresh();render()},text:"Cancel and start new form"})));
+  }else if(restored){
+    app.append(h("div",{class:"banner"},h("span",{text:"Continuing your unfinished form."}),
+      h("button",{class:"btn small",type:"button",onclick:function(){startFresh();render()},text:"Start a new form"})));
+  }
+
+  app.append(h("h2",{text:"Header"}));
+  app.append(h("div",{class:"sheet"},h("div",{class:"grid"},
+    inputField(["railway","Railway","text"]),inputField(["division","Division","text"]))));
+
+  app.append(h("h2",{text:"A. General information"}));
+  app.append(h("div",{class:"sheet"},h("div",{class:"grid"},GEN.map(inputField)),
+    h("h3",{text:"BPC particulars"}),h("div",{class:"grid"},BPC.map(inputField))));
+
+  app.append(h("h2",{text:"B. Loco pilot personal store"}));
+  app.append(h("div",{class:"sheet"},h("div",{class:"grid"},STORE.map(inputField))));
+
+  app.append(h("h2",{text:"C. Observations"}));
+  var detailsList=[];
+  var tools=h("div",{class:"toolbar"},h("span",{text:"Tap a department to open it. Mark each point OK, Defect or N.A. and add notes with location."}),
+    h("div",{class:"row"},
+      h("button",{class:"btn small",type:"button",text:"Expand all",onclick:function(){detailsList.forEach(function(d){d.open=true})}}),
+      h("button",{class:"btn small",type:"button",text:"Collapse all",onclick:function(){detailsList.forEach(function(d){d.open=false})}})));
+  app.append(tools);
+  DEPTS.forEach(function(d,di){var el=deptBlock(d,di);detailsList.push(el);app.append(el)});
+
+  app.append(h("div",{class:"sig"},h("h2",{text:"Sign-off"}),
+    h("div",{class:"sheet"},h("div",{class:"grid"},
+      inputField(["cliSig","Signature of CLI (type full name)","text"]),
+      inputField(["cliName","Name & Depot/Divn.","text"])))));
+
+  var msg=h("span",{class:"saved",id:"savemsg",text:storageOk?"Changes are kept on this device as you type.":""});
+  var err=h("div",{class:"banner warn",id:"formerr",hidden:true});
+  app.append(err);
+  var clearBtn=h("button",{class:"btn danger",type:"button",text:"Clear form"});
+  var armed=false,armTimer=null;
+  clearBtn.addEventListener("click",function(){
+    if(!armed){armed=true;clearBtn.textContent="Tap again to clear";armTimer=setTimeout(function(){armed=false;clearBtn.textContent="Clear form"},3000);return}
+    clearTimeout(armTimer);startFresh();render();toast("Form cleared");
+  });
+  var saveBtn=h("button",{class:"btn primary",type:"button",text:"Save & download",onclick:function(){saveForm()}});
+  app.append(h("div",{class:"actions"},h("div",{class:"actions-in"},h("div",{class:"row"},clearBtn,msg),saveBtn)));
+}
+
+function deptBlock(d,di){
+  var det=h("details",{class:"dept"});
+  var pill=h("span",{class:"pill"}), bad=h("span",{class:"pill bad",hidden:true});
+  det.append(h("summary",null,h("span",{class:"dname",text:(di+1)+". "+d.name}),bad,pill));
+  var body=h("div",{class:"dbody"});
+  if(d.note)body.append(h("p",{class:"note",text:d.note}));
+  function update(){
+    var n=0,b=0;
+    d.items.forEach(function(_,i){
+      var s=cur.v["o."+d.id+"."+i+".s"],t=String(cur.v["o."+d.id+"."+i+".t"]||"").trim();
+      if(s||t)n++; if(s==="def")b++;
+    });
+    pill.textContent=n+" of "+d.items.length+" noted";
+    bad.hidden=b===0;bad.textContent=b+(b===1?" defect":" defects");
+  }
+  d.items.forEach(function(text,i){
+    var ks="o."+d.id+"."+i+".s", kt="o."+d.id+"."+i+".t";
+    var chips=h("div",{class:"chips",role:"group","aria-label":"Status"});
+    Object.keys(STATUS).forEach(function(code){
+      var b=h("button",{class:"chip",type:"button","data-s":code,"aria-pressed":cur.v[ks]===code?"true":"false",text:STATUS[code]});
+      b.addEventListener("click",function(){
+        cur.v[ks]=cur.v[ks]===code?"":code;
+        [].forEach.call(chips.children,function(c){c.setAttribute("aria-pressed",cur.v[ks]===c.getAttribute("data-s")?"true":"false")});
+        update();persistDraft();
+      });
+      chips.append(b);
+    });
+    var ta=h("textarea",{rows:"2",placeholder:"Defects / observations with location","aria-label":"Notes for point "+(i+1)});
+    ta.value=cur.v[kt]||"";
+    ta.addEventListener("input",function(){cur.v[kt]=ta.value;update();persistDraft()});
+    body.append(h("div",{class:"obs"},h("p",{class:"q"},h("b",{text:(i+1)+"."}),text),chips,ta));
+  });
+  det.append(body);update();
+  return det;
+}
+
+function saveForm(){
+  var err=document.getElementById("formerr");
+  if(!hasContent(cur.v)){
+    err.textContent="The form is empty. Fill in at least one field before saving.";err.hidden=false;err.scrollIntoView({block:"center"});return;
+  }
+  var hist=loadHistory();
+  var rec={id:cur.id||uid(),savedAt:Date.now(),v:clone(cur.v)};
+  var idx=hist.findIndex(function(r){return r.id===rec.id});
+  if(idx>=0)hist[idx]=rec;else hist.unshift(rec);
+  sset(HKEY,hist);
+  sdel(DKEY);
+  detail=rec;justSaved=true;
+  // download from the same click so the browser treats it as a deliberate action
+  saveFile(fileBase(rec)+".txt",buildReport(rec));
+  cur={id:null,v:{date:today()},editing:false};restored=false;
+  go("detail");
+}
+
+function actionRow(rec){
+  var row=h("div",{class:"row"});
+  row.append(h("button",{class:"btn primary",type:"button",text:"Download report (.txt)",onclick:function(){saveFile(fileBase(rec)+".txt",buildReport(rec))}}));
+  row.append(h("button",{class:"btn",type:"button",text:"Share",onclick:function(){shareText(rec)}}));
+  row.append(h("button",{class:"btn",type:"button",text:"Copy text",onclick:function(){copyText(buildReport(rec))}}));
+  row.append(h("button",{class:"btn",type:"button",text:"Download data (.json)",onclick:function(){saveFile(fileBase(rec)+".json",JSON.stringify(rec,null,2))}}));
+  return row;
+}
+
+function renderDetail(){
+  var rec=detail;
+  if(!rec){go("history");return}
+  if(justSaved){
+    app.append(h("div",{class:"banner good"},h("span",{text:"Saved to History."}),
+      h("button",{class:"btn primary small",type:"button",text:"Fill another form",onclick:function(){justSaved=false;startFresh();go("form")}})));
+  }
+  app.append(h("h2",{text:recTitle(rec)}));
+  app.append(h("p",{class:"saved",text:recSub(rec)}));
+  app.append(actionRow(rec));
+  app.append(h("div",{style:"height:12px"}));
+  app.append(h("pre",{class:"report",text:buildReport(rec)}));
+  var del=h("button",{class:"btn danger",type:"button",text:"Delete from History"});
+  var armed=false,t=null;
+  del.addEventListener("click",function(){
+    if(!armed){armed=true;del.textContent="Tap again to delete";t=setTimeout(function(){armed=false;del.textContent="Delete from History"},3000);return}
+    clearTimeout(t);deleteRec(rec.id);toast("Deleted");go("history");
+  });
+  app.append(h("div",{class:"row",style:"margin-top:16px"},
+    h("button",{class:"btn",type:"button",text:"Edit this form",onclick:function(){justSaved=false;cur={id:rec.id,v:clone(rec.v),editing:true};restored=false;go("form")}}),
+    h("button",{class:"btn",type:"button",text:"Fill another form",onclick:function(){justSaved=false;startFresh();go("form")}}),
+    h("button",{class:"btn",type:"button",text:"Back to History",onclick:function(){justSaved=false;go("history")}}),
+    del));
+}
+
+function deleteRec(id){sset(HKEY,loadHistory().filter(function(r){return r.id!==id}))}
+
+function renderHistory(){
+  var hist=loadHistory();
+  var file=h("input",{type:"file",accept:".json,application/json",class:"hidden-file"});
+  file.addEventListener("change",function(){
+    var f=file.files&&file.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var o=JSON.parse(String(rd.result));
+        if(!o||typeof o.v!=="object"||o.v===null)throw new Error("bad");
+        var clean={};Object.keys(o.v).forEach(function(k){if(typeof o.v[k]==="string")clean[k]=o.v[k]});
+        var rec={id:uid(),savedAt:typeof o.savedAt==="number"?o.savedAt:Date.now(),v:clean};
+        var hh=loadHistory();hh.unshift(rec);sset(HKEY,hh);toast("Imported");render();
+      }catch(e){toast("That file isn’t a saved form (.json).")}
+    };
+    rd.readAsText(f);
+  });
+  app.append(h("div",{class:"toolbar"},h("h2",{style:"margin:0",text:"Saved forms"}),
+    h("div",{class:"row"},
+      h("button",{class:"btn small",type:"button",text:"Import .json",onclick:function(){file.click()}}),
+      h("button",{class:"btn primary small",type:"button",text:"New form",onclick:function(){startFresh();go("form")}})),file));
+  if(!hist.length){
+    app.append(h("div",{class:"empty",text:"No saved forms yet. Forms you save appear here and stay on this device."}));
+    return;
+  }
+  var ul=h("ul",{class:"hlist"});
+  hist.forEach(function(r){
+    ul.append(h("li",{class:"hitem"},
+      h("div",{class:"t",text:recTitle(r)}),h("div",{class:"s",text:recSub(r)}),
+      h("div",{class:"row"},
+        h("button",{class:"btn small",type:"button",text:"Open",onclick:function(){detail=r;justSaved=false;go("detail")}}),
+        h("button",{class:"btn small",type:"button",text:"Download",onclick:function(){saveFile(fileBase(r)+".txt",buildReport(r))}}),
+        h("button",{class:"btn small",type:"button",text:"Edit",onclick:function(){cur={id:r.id,v:clone(r.v),editing:true};restored=false;go("form")}}))));
+  });
+  app.append(ul);
+}
+
+document.getElementById("tab-form").addEventListener("click",function(){go("form")});
+document.getElementById("tab-history").addEventListener("click",function(){go("history")});
+render();
+})();
+</script>
+</body>
+</html>
